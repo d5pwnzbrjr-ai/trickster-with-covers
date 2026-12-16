@@ -221,12 +221,24 @@ jobs:
       - name: Patch extension-webm for Android
         shell: bash
         run: |
+          set -e
+
           WEBM_DIR="$(haxelib path extension-webm | head -1)"
           SRC="$WEBM_DIR/project/libwebm/mkvmuxerutil.cpp"
 
-          if [ -f "$SRC" ] && ! grep -q '#include <unistd.h>' "$SRC"; then
-            sed -i 's/#include <fcntl.h>/#include <fcntl.h>\n#include <unistd.h>/' "$SRC"
+          if [ ! -f "$SRC" ]; then
+            echo "Could not find mkvmuxerutil.cpp"
+            exit 1
           fi
+
+          if ! grep -q '#include <unistd.h>' "$SRC"; then
+            sed -i '' '1i\
+          #include <unistd.h>
+          ' "$SRC"
+          fi
+
+          echo "Checking POSIX header:"
+          grep -n 'unistd.h' "$SRC"
 
       - name: Rebuild extension-webm
         run: |
